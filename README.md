@@ -1,3 +1,65 @@
+# AssetOpsBench — Inference Optimization
+
+A performance-profiling framework for IBM Research's
+[AssetOpsBench](https://github.com/IBM/AssetOpsBench), a multi-agent system for
+industrial asset maintenance. I built it to measure where the agents spend their
+time, tokens, and tool calls: the groundwork for an inference-optimization study
+in Columbia's High Performance Machine Learning course (Spring 2026).
+
+## What I built
+
+Everything lives in [`profiling/`](profiling/):
+
+- **Instrumented orchestrators:** wrap both orchestration styles, MetaAgent
+  (`PlanExecuteRunner`) and AgentHive, and time every MCP tool call.
+- **Token tracking:** a wrapper around the LiteLLM backend that records prompt
+  and completion tokens for every LLM call.
+- **Public MCP tool adapters:** replace AgentHive's private IBM tool packages so
+  it runs against the public MCP servers (IoT, FMSR, TSFM, Utilities).
+- **Tool-call accuracy:** Jaccard similarity between the agents an orchestrator
+  actually called and the agents each scenario expects.
+- **Deep profiling:** `torch.profiler` traces for time-series (TSFM) scenarios,
+  with all metrics logged to Weights & Biases.
+- **Benchmark suite:** 20 scenarios (5 each across IoT, TSFM, FMSR, and
+  work orders), run on both orchestrators, producing 40 per-scenario result
+  files and comparison charts.
+
+## Results
+
+| | |
+|---|---|
+| ![Wall-clock time by domain](profiling/charts/total_time_by_domain.png) | ![Tool calls per scenario](profiling/charts/num_tool_calls.png) |
+| ![Tool-call accuracy](profiling/charts/tool_call_accuracy.png) | ![Token usage](profiling/charts/tokens_used.png) |
+
+![Mean tool duration per agent](profiling/charts/per_tool_duration_heatmap.png)
+
+## Run it
+
+```bash
+uv sync
+uv run profiling-benchmark                    # full benchmark: both orchestrators, 20 scenarios
+uv run profiling-benchmark --n-per-domain 2   # quicker run
+uv run profiling-benchmark --charts-only      # regenerate charts from saved results
+uv run profiling-benchmark --dry-run          # list scenarios without running
+```
+
+The default model is Claude Haiku 4.5 through LiteLLM. Set the matching API key,
+or choose another model with `--llm-model` or the `PROFILING_LLM_MODEL`
+environment variable.
+
+## The full optimization study
+
+The optimizations built on this profiling (parallelization, caching, and INT4
+quantization) were developed with Yassine Jebbouri, Darief Rida Maes, and
+Vivek G. Iyer, and live in the team repository:
+[yassinejebbouri/AssetOpsBench](https://github.com/yassinejebbouri/AssetOpsBench).
+
+---
+
+*The original AssetOpsBench README follows below.*
+
+---
+
 <div align="center">
 
 # AI Agents for Industrial Asset Operations & Maintenance
